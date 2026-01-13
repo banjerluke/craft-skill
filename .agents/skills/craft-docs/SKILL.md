@@ -1,154 +1,139 @@
 ---
 name: craft-docs
-description: This skill should be used when the user mentions Craft (docs.craft.do, s.craft.me URLs), asks to work with daily notes, documents, folders, collections, or tasks in Craft, or says phrases like "add to my Craft note", "search my Craft space", "what's due today", "create a task", "show my folders", "add a callout", or "create a collection".
+description: This skill should be used when the user mentions Craft, craft.do URLs, or asks to "find document", "search notes", "add to daily note", "create task", "check tasks", "what's due", "show folders", "create document", "update block", "search Craft", "add to collection", "organize documents", "meeting notes", "show recent", "move document", "add callout", "create collection", or work with their knowledge base, task lists, or meeting notes in Craft.
 ---
 
-# Craft Documents Skill
+# Craft Docs API
 
-Interact with a Craft space via REST API to manage documents, blocks, folders, collections, and tasks.
-
-## Configuration
+Manage documents, blocks, folders, tasks, and collections in a Craft space.
 
 **Base URL:** `https://connect.craft.do/links/ECn7LIp9TGs/api/v1`
 
-Set the API key via environment variable or config file:
+## Script Interface
 
-```bash
-export CRAFT_API_KEY="your-api-key"
-# Or: mkdir -p ~/.config/craft && echo "your-api-key" > ~/.config/craft/api-key
-```
-
-For curl commands in reference files, use these shorthands:
-- `$AUTH` = `"Authorization: Bearer $CRAFT_API_KEY"`
-- `$BASE` = the base URL above
-
-## Helper Script
-
-Located at `scripts/craft-api.sh`. Run `./scripts/craft-api.sh help` for full usage.
+Primary interface: `scripts/craft-api.sh`. Run with `help` for full usage.
 
 ### Reading Data
-```bash
-./scripts/craft-api.sh folders              # List all folders
-./scripts/craft-api.sh titles               # List all document titles
-./scripts/craft-api.sh find-title "Q1"      # Search titles only
-./scripts/craft-api.sh search "term"        # Search content across documents
-./scripts/craft-api.sh search-regex "TODO.*" # Regex search
-./scripts/craft-api.sh search-in DOC_ID "pattern"  # Search within document
-./scripts/craft-api.sh docs-in FOLDER_ID    # List documents in folder
-./scripts/craft-api.sh get BLOCK_ID         # Get block content (JSON)
-./scripts/craft-api.sh get-md BLOCK_ID      # Get block content (Markdown)
-./scripts/craft-api.sh daily today          # Get today's daily note
-./scripts/craft-api.sh fetch URL            # Fetch from Craft URL
-./scripts/craft-api.sh tasks active         # Get tasks by scope
-./scripts/craft-api.sh collections          # List collections
-./scripts/craft-api.sh collection-schema ID # Get collection schema
-./scripts/craft-api.sh collection-items ID  # Get collection items
-./scripts/craft-api.sh time                 # Get space timezone
+```
+folders                    List all folders with doc counts
+titles                     All doc titles (ID<tab>Title format)
+find-title "term"          Search titles (fast)
+docs-in FOLDER_ID          Documents in specific folder
+get ID                     Block content as JSON
+get-md ID                  Block content as markdown
+daily [date]               Daily note (today, tomorrow, YYYY-MM-DD)
+search "term"              Full-text search across docs
+search-regex "pattern"     RE2 regex search
+search-in DOC_ID "pat"     Search within single document
+fetch URL                  Resolve s.craft.me or docs.craft.do URL
+tasks SCOPE                Get tasks (active, upcoming, inbox, logbook)
+collections                List all collections
+collection-schema ID       Get collection schema
+collection-items ID        Get items from collection
+time                       Space timezone info
 ```
 
 ### Writing Data
+```
+create-doc "Title" [FOLDER_ID]      Create document
+insert DOC_ID "markdown"            Add content to end of doc
+insert-daily "markdown" [date]      Add to daily note
+update BLOCK_ID "markdown"          Update block content
+delete-block BLOCK_ID               Remove block
+delete-doc DOC_ID                   Move to trash
+move-doc DOC_ID FOLDER_ID           Move to folder
+move-doc-unsorted DOC_ID            Move to unsorted
+create-task "text" [schedule_date]  Create inbox task
+complete-task TASK_ID               Mark done
+cancel-task TASK_ID                 Mark cancelled
+delete-task TASK_ID                 Delete task
+add-item COL_ID '{"title":"X"}'     Add collection item
+update-item COL_ID '{"id":...}'     Update collection item
+delete-items COL_ID "id1,id2"       Delete collection items
+create-folder "Name" [PARENT_ID]    Create folder
+```
+
+## Document Discovery
+
+Order by speed (use earliest sufficient method):
+
+1. **Title search:** `find-title "keyword"` - Fastest, searches doc titles
+2. **Scan titles:** `titles | grep -i "term"` - Browse all titles
+3. **Folder browse:** `folders` then `docs-in FOLDER_ID`
+4. **Content search:** `search "term"` - Slowest, searches body text
+
+## Position Object (for inserts/moves)
+
+Used with block insert/move operations:
+- `{"position":"end", "pageId":"DOC_ID"}` - End of document
+- `{"position":"start", "pageId":"DOC_ID"}` - Start of document
+- `{"position":"end", "date":"today"}` - End of daily note
+- `{"position":"before", "siblingId":"BLOCK_ID"}` - Before specific block
+- `{"position":"after", "siblingId":"BLOCK_ID"}` - After specific block
+
+## Block Types Quick Reference
+
+**text** - markdown (required), textStyle (body|h1|h2|h3|h4|caption), listStyle (none|bullet|numbered|toggle|task), decorations ([callout]|[quote]), color (#RRGGBB), indentationLevel (0-5)
+
+**page** - markdown (required), textStyle (page|card), content (child blocks array)
+
+**code** - rawCode (required), language (javascript|python|bash|etc.)
+
+**image** - url (required), altText, size (fit|fill), width (auto|fullWidth)
+
+**table** - markdown with pipe table syntax
+
+**line** - lineStyle (strong|regular|light|extraLight|pageBreak)
+
+## Common Workflows
+
+**Create document with content:**
 ```bash
-./scripts/craft-api.sh create-doc "Title"              # Create document
-./scripts/craft-api.sh create-doc "Title" FOLDER_ID    # Create in folder
-./scripts/craft-api.sh delete-doc DOC_ID               # Delete (move to trash)
-./scripts/craft-api.sh insert DOC_ID "## Markdown"     # Insert content
-./scripts/craft-api.sh insert-daily "- Note"           # Add to daily note
-./scripts/craft-api.sh update BLOCK_ID "New content"   # Update block
-./scripts/craft-api.sh delete-block BLOCK_ID           # Delete block
-./scripts/craft-api.sh move-doc DOC_ID FOLDER_ID       # Move document
-./scripts/craft-api.sh create-task "Task text"         # Create inbox task
-./scripts/craft-api.sh create-task "Task" "tomorrow"   # With schedule date
-./scripts/craft-api.sh complete-task TASK_ID           # Mark task done
-./scripts/craft-api.sh add-item COL_ID '{"title":"X"}' # Add collection item
-./scripts/craft-api.sh update-item COL_ID '{"id":"X","properties":{...}}'
-./scripts/craft-api.sh delete-items COL_ID "id1,id2"   # Delete items
-./scripts/craft-api.sh create-folder "Name"            # Create folder
+DOC=$(./scripts/craft-api.sh create-doc "Project Plan" | jq -r '.items[0].id')
+./scripts/craft-api.sh insert "$DOC" "## Overview
+
+Project goals here."
 ```
 
-## Quick Reference
-
-### Document Discovery Strategy
-
-1. **Title search first** (fastest): `find-title "keyword"`
-2. **Scan all titles**: `titles | grep -i "keyword"`
-3. **Browse by folder**: `folders` then `docs-in FOLDER_ID`
-4. **Content search** (slower): `search "term"`
-
-### Position Objects (for inserts/moves)
-
-```json
-{"position": "end", "pageId": "PAGE_ID"}
-{"position": "start", "pageId": "PAGE_ID"}
-{"position": "end", "date": "today"}
-{"position": "before", "siblingId": "BLOCK_ID"}
-{"position": "after", "siblingId": "BLOCK_ID"}
-```
-
-### Block Types
-
-| Type | Key Fields |
-|------|------------|
-| `text` | markdown, textStyle, listStyle, decorations, color |
-| `page` | markdown, textStyle (page/card), content |
-| `code` | rawCode, language |
-| `image` | url, altText, size |
-| `table` | markdown (table syntax) |
-
-### Task Scopes
-
-| Scope | Description |
-|-------|-------------|
-| `active` | Due now (not completed) |
-| `upcoming` | Scheduled for future |
-| `inbox` | In task inbox |
-| `logbook` | Completed/cancelled |
-
-### Date Formats
-
-Relative: `today`, `tomorrow`, `yesterday` | ISO: `2025-01-15`
-
-## Common Operations
-
-### Add to Daily Note
-
+**Add to today's daily note:**
 ```bash
 ./scripts/craft-api.sh insert-daily "## Meeting Notes
 
-- Discussed project timeline
-- Action items below"
+- Discussion points
+- Action items"
 ```
 
-### Create Document with Content
-
+**Task workflow:**
 ```bash
-DOC_ID=$(./scripts/craft-api.sh create-doc "Project Plan" | jq -r '.items[0].id')
-./scripts/craft-api.sh insert "$DOC_ID" "## Overview
-
-Project goals and timeline."
+./scripts/craft-api.sh create-task "Review proposal" tomorrow
+./scripts/craft-api.sh tasks active                    # See due tasks
+./scripts/craft-api.sh complete-task TASK_ID
 ```
 
-### Task Workflow
-
+**Link doc in daily note:**
 ```bash
-./scripts/craft-api.sh create-task "Review proposal" "tomorrow"
-./scripts/craft-api.sh tasks active
-./scripts/craft-api.sh complete-task "TASK_ID"
+DOC=$(./scripts/craft-api.sh create-doc "Meeting: Kickoff" | jq -r '.items[0].id')
+./scripts/craft-api.sh insert-daily "- [Meeting: Kickoff](block://$DOC)"
 ```
+
+## Date Formats
+
+Relative: today, tomorrow, yesterday
+Absolute: YYYY-MM-DD (e.g., 2025-01-15)
 
 ## Important Notes
 
 1. **Production data** - Only make reversible changes
-2. **Document ID = Root Block ID** - Use document IDs with block endpoints
-3. **Verify operations** - Check responses for success
-4. **Pipe to jq** - For readable JSON output
+2. **Document ID = Root Block ID** - Use doc IDs with block endpoints
+3. **Verify responses** - Check JSON for errors
+4. **Pipe to jq** - Readable output: `| jq` or `| jq -r '.items[0].id'`
 
 ## Reference Files
 
-For detailed documentation, consult:
+Load as needed for specific operations:
 
-- **`reference/api-reference.md`** - Complete API endpoint reference
-- **`reference/workflows.md`** - URL resolution, composite workflows
-- **`reference/search-strategies.md`** - Finding documents effectively
-- **`reference/collections-guide.md`** - Working with collections (databases)
-- **`reference/markdown-extensions.md`** - Callouts, highlights, block types
-- **`reference/task-management.md`** - Task workflows, repeating tasks
+- **`reference/api.md`** - Full endpoint parameters, for operations script doesn't cover
+- **`reference/markdown.md`** - Block types, formatting, Craft markdown extensions
+- **`reference/search.md`** - Search strategies, regex patterns, date filters
+- **`reference/tasks.md`** - Task workflows, repeating tasks, locations
+- **`reference/collections.md`** - Collection schemas, property types, relations
