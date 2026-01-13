@@ -1,6 +1,6 @@
 ---
 name: craft-docs
-description: This skill should be used when the user mentions Craft, craft.do URLs, or asks to "find document", "search notes", "add to daily note", "create task", "check tasks", "what's due", "show folders", "create document", "update block", "search Craft", "add to collection", "organize documents", "meeting notes", "show recent", "move document", "add callout", "create collection", or work with their knowledge base, task lists, or meeting notes in Craft.
+description: This skill should be used when the user mentions Craft, craft.do or s.craft.me URLs, wants to "search Craft", or references something "in Craft". This skill can find and create documents, search notes, read or add to daily notes, list or create tasks, show folders, manage collections, and work with the user's knowledge base, project docs, task lists, or meeting notes in Craft.
 ---
 
 # Craft Docs API

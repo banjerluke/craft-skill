@@ -7,22 +7,6 @@
 - **Documents** - Tasks embedded in any document
 - **Logbook** - Completed/cancelled (auto-populated)
 
-## Script Commands
-
-```bash
-# Read
-./scripts/craft-api.sh tasks active      # Due now, not completed
-./scripts/craft-api.sh tasks upcoming    # Scheduled for future
-./scripts/craft-api.sh tasks inbox       # Unscheduled
-./scripts/craft-api.sh tasks logbook     # Completed/cancelled
-
-# Write
-./scripts/craft-api.sh create-task "Task text" [schedule_date]
-./scripts/craft-api.sh complete-task TASK_ID
-./scripts/craft-api.sh cancel-task TASK_ID
-./scripts/craft-api.sh delete-task TASK_ID
-```
-
 ## Task States
 
 - `todo` - Not started (default)
@@ -95,10 +79,8 @@ curl -X PUT -H "$AUTH" -H "Content-Type: application/json" "$BASE/tasks" \
   -d '{"tasksToUpdate":[{"id":"TASK_ID","location":{"type":"inbox"}}]}'
 ```
 
-## Tips
+## Notes
 
-1. **Inbox for capture** - Quick capture, triage later
-2. **Schedule vs deadline** - Schedule = when to work, deadline = when due
-3. **Flexible vs fixed** - Flexible adjusts to completion, fixed stays on schedule
-4. **Document tasks** - Keep project tasks in project docs
-5. **Completing inbox** - Auto-moves to logbook
+- Schedule = when to work, deadline = when due
+- Flexible repeat adjusts to completion date, fixed stays on schedule
+- Inbox tasks auto-move to logbook when completed

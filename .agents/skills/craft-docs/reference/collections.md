@@ -2,34 +2,11 @@
 
 Structured databases embedded in documents with custom schemas and multiple views.
 
-## Script Commands
-
-```bash
-./scripts/craft-api.sh collections                    # List all
-./scripts/craft-api.sh collection-schema COL_ID       # Get schema
-./scripts/craft-api.sh collection-items COL_ID        # Get items
-./scripts/craft-api.sh add-item COL_ID '{"title":"X","properties":{"status":"Todo"}}'
-./scripts/craft-api.sh update-item COL_ID '{"id":"ITEM_ID","properties":{"status":"Done"}}'
-./scripts/craft-api.sh delete-items COL_ID "id1,id2"
-```
-
 ## Property Types
 
-| Type | Description |
-|------|-------------|
-| text | Plain text |
-| number | Numeric |
-| date | Date picker |
-| url | Web link |
-| email | Email address |
-| phone | Phone number |
-| boolean | Checkbox |
-| singleSelect | Dropdown (one choice) |
-| multiSelect | Tags (multiple) |
-| blockLink | Link to block |
-| relation | Link to collection item |
+text, number, date, url, email, phone, boolean, singleSelect (dropdown), multiSelect (tags), blockLink, relation
 
-Select option colors: gray, brown, orange, yellow, green, lime, blue, purple, pink, red
+Select colors: gray, brown, orange, yellow, green, lime, blue, purple, pink, red
 
 ## Schema Structure
 
@@ -74,19 +51,8 @@ Link items between collections. Two-way relations sync automatically - only set 
 {"name":"Related Tasks","type":"relation","collectionId":"TASKS_COLLECTION_ID"}
 ```
 
-## Common Schema Patterns
+## Example Schema (Task Tracker)
 
-**Task Tracker:**
 ```json
 {"properties":[{"name":"Status","type":"singleSelect","options":[{"name":"Backlog","color":"gray"},{"name":"Todo","color":"blue"},{"name":"In Progress","color":"lime"},{"name":"Done","color":"green"}]},{"name":"Priority","type":"singleSelect","options":[{"name":"P0","color":"red"},{"name":"P1","color":"orange"},{"name":"P2","color":"yellow"},{"name":"P3","color":"gray"}]},{"name":"Assignee","type":"text"},{"name":"Due Date","type":"date"}]}
-```
-
-**Contact List:**
-```json
-{"properties":[{"name":"Company","type":"text"},{"name":"Email","type":"email"},{"name":"Phone","type":"phone"},{"name":"Category","type":"singleSelect","options":[{"name":"Client","color":"green"},{"name":"Vendor","color":"blue"}]},{"name":"Last Contact","type":"date"}]}
-```
-
-**Reading List:**
-```json
-{"properties":[{"name":"Author","type":"text"},{"name":"Status","type":"singleSelect","options":[{"name":"To Read","color":"gray"},{"name":"Reading","color":"lime"},{"name":"Finished","color":"green"}]},{"name":"Rating","type":"singleSelect","options":[{"name":"5 Stars","color":"green"},{"name":"4 Stars","color":"lime"},{"name":"3 Stars","color":"yellow"}]},{"name":"URL","type":"url"}]}
 ```

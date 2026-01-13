@@ -1,38 +1,4 @@
-# Search Strategies
-
-## Tiered Approach (fastest → slowest)
-
-### 1. Title Search
-```bash
-./scripts/craft-api.sh find-title "Q1 2025"
-./scripts/craft-api.sh find-title "meeting"    # Partial, case-insensitive
-```
-Use when: Document name known or partially known
-
-### 2. Title Scanning
-```bash
-./scripts/craft-api.sh titles                  # All titles (ID<tab>Title)
-./scripts/craft-api.sh titles | grep -i "project"
-./scripts/craft-api.sh titles | grep -iE "meeting|notes"
-```
-Use when: Browsing, uncertain about exact title
-
-### 3. Folder Browsing
-```bash
-./scripts/craft-api.sh folders                 # All folders with counts
-./scripts/craft-api.sh docs-in FOLDER_ID
-```
-Locations: unsorted, trash, templates, daily_notes
-
-Use when: Documents organized by project/topic
-
-### 4. Content Search
-```bash
-./scripts/craft-api.sh search "API docs"
-./scripts/craft-api.sh search-regex "TODO.*urgent"
-./scripts/craft-api.sh search-in DOC_ID "pattern"
-```
-Use when: Looking for specific content, topic research
+# Search Reference
 
 ## Date Filters (via curl)
 
@@ -66,11 +32,3 @@ Date values: today, tomorrow, yesterday, YYYY-MM-DD
 | `#\w+` | Tags (#urgent) |
 | `TODO\|FIXME` | Either TODO or FIXME |
 | `(?i)important` | Case-insensitive |
-
-## Search Tips
-
-1. **Start narrow** - Title before content
-2. **Use dates** - Filter by modified/created
-3. **Know structure** - Folder browsing fast when organized
-4. **Combine methods** - `titles | grep` often faster than content search
-5. **Cache folder IDs** - Save frequently-used IDs
